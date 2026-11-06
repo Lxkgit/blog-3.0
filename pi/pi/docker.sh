@@ -419,6 +419,12 @@ startCamera() {
   chmod +x /opt/soft/camera/*.sh
 }
 
+startWireguard() {
+  mkdir -p /opt/soft/wireguard
+  cp -r /opt/docker/ci/code/blog-3.0/api/blog/soft/wireguard /opt/soft/wireguard
+  /opt/soft/wireguard/startWireGuard.sh
+}
+
 # 守护除 docker 之外的基本启动
 startWatchdog() {
 
@@ -463,6 +469,9 @@ main() {
 
   # 启动树莓派SCI摄像头服务
   startMediaMTX
+
+  # 启动vpn工具
+  startWireguard
 
   # 守护线程
   startWatchdog

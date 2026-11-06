@@ -524,6 +524,12 @@ startFrps() {
   chmod +x /opt/soft/frps/frp_0.68.0_linux_amd64/restartFrps.sh
 }
 
+startWireguard() {
+  mkdir -p /opt/soft/wireguard
+  cp -r /opt/docker/ci/code/blog-3.0/api/blog/soft/wireguard /opt/soft/wireguard
+  /opt/soft/wireguard/startWireGuard.sh
+}
+
 # 守护除 docker 之外的基本启动
 startWatchdog() {
 
@@ -572,6 +578,9 @@ main() {
 
   # Java相关服务全部启动
   startJava
+
+  # 启动vpn工具
+  startWireguard
 
   # 守护线程
   startWatchdog

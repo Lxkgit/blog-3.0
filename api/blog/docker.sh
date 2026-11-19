@@ -54,6 +54,7 @@ unzipBlog() {
 	mkdir -p /opt/package
   mv ./blog.zip /opt/package/
   unzip /opt/package/blog.zip -d /opt/package/
+  unzip /opt/package/data.zip -d /opt/package/data
 }
 
 getServiceIp() {
@@ -114,10 +115,21 @@ ciBuild() {
 sshConfig(){
 
   mkdir -p /root/.ssh
-  tar xzvf /opt/docker/ci/ssh/ssh-gitee-backup.tar.gz -C /
+  unzip /opt/docker/ci/ssh/ssh.zip -d /root/.ssh/
+
+  # SSH 目录
   chmod 700 /root/.ssh
-  chmod 600 /root/.ssh/id_ed25519
-  chmod 644 /root/.ssh/id_ed25519.pub
+
+  # 私钥
+  chmod 600 /root/.ssh/id_ed25519_gitee
+  chmod 600 /root/.ssh/id_ed25519_github
+
+  # 公钥
+  chmod 644 /root/.ssh/id_ed25519_gitee.pub
+  chmod 644 /root/.ssh/id_ed25519_github.pub
+
+  # SSH 配置及指纹
+  chmod 600 /root/.ssh/config
   chmod 644 /root/.ssh/known_hosts
 }
 
@@ -289,7 +301,7 @@ insertSqlData() {
 	echo "${YELLOW}开始导入MySQL数据...${NC}"
 	mkdir -p /opt/docker/files/sql
 	cp /opt/docker/ci/code/blog-3.0/api/blog/docker/mysql/mysql.sh /opt/docker/files/sql
-	mv /opt/package/sql/* /opt/docker/files/sql
+	mv /opt/package/data/*.sql /opt/docker/files/sql
 	chmod +x /opt/docker/files/sql/mysql.sh
 	sed -i 's/\r$//' /opt/docker/files/sql/mysql.sh
 	sed -i 's/\r$//' /opt/docker/files/sql/*.sql
@@ -337,9 +349,9 @@ startNginx() {
   cp -r /opt/docker/ci/code/blog-3.0/api/blog/docker/nginx /opt/docker
 
   # 脚本文件去掉 Windows 换行符 \r
-  sed -i 's/\r$//' /opt/docker/nginx/web/*.sh
+  sed -i 's/\r$//' /opt/docker/nginx/*.sh
   # 授权可执行
-  chmod +x /opt/docker/nginx/web/*.sh
+  chmod +x /opt/docker/nginx/*.sh
 
   echo "${YELLOW}正在启动nginx...${NC}"
   /opt/docker/nginx/updateNginx.sh
@@ -423,7 +435,7 @@ importMinio() {
 	sleep 1m
 	# minio 导入文件
 	mkdir -p /opt/docker/minio/blog
-	mv /opt/package/files/files.zip /opt/docker/minio/
+	mv /opt/package/data/files.zip /opt/docker/minio/
 	unzip /opt/docker/minio/files.zip -d /opt/docker/minio/blog
 
 	# minio 数据导入
@@ -525,8 +537,9 @@ startFrps() {
 }
 
 startWireguard() {
-  mkdir -p /opt/soft/wireguard
-  cp -r /opt/docker/ci/code/blog-3.0/api/blog/soft/wireguard /opt/soft/wireguard
+  cp -r /opt/docker/ci/code/blog-3.0/api/blog/soft/wireguard /opt/soft
+  sed -i 's/\r$//' /opt/soft/wireguard/*.sh
+  chmod +x /opt/soft/wireguard/*.sh
   /opt/soft/wireguard/startWireGuard.sh
 }
 

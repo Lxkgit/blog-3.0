@@ -3,8 +3,7 @@ package com.blog.redis.service;
 import jakarta.annotation.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.ZSetOperations;
+import org.springframework.data.redis.core.*;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
@@ -127,6 +126,47 @@ public class RedisService {
      */
     public Object getString(String key, long time) {
         return key == null ? null : redisTemplate.opsForValue().get(key);
+    }
+
+    /**
+     * 根据模糊Key获取字符串列表
+     *
+     * @param pattern Key匹配规则，例如 FILE:CLIENT:*
+     * @return 匹配到的字符串列表
+     */
+    public List<String> getStringList(String pattern) {
+        List<String> result = new ArrayList<>();
+
+        if (pattern == null || pattern.isBlank()) {
+            return result;
+        }
+
+        try {
+            redisTemplate.execute((RedisCallback<Void>) connection -> {
+                ScanOptions options = ScanOptions.scanOptions()
+                        .match(pattern)
+                        .count(100)
+                        .build();
+
+                try (Cursor<byte[]> cursor = connection.scan(options)) {
+                    while (cursor.hasNext()) {
+                        byte[] key = cursor.next();
+                        byte[] value = connection.stringCommands().get(key);
+
+                        if (value != null) {
+                            result.add((String) redisTemplate.getValueSerializer()
+                                    .deserialize(value));
+                        }
+                    }
+                }
+
+                return null;
+            });
+        } catch (Exception e) {
+            logger.info("redis错误信息:{} error: ", e.getMessage(), e);
+        }
+
+        return result;
     }
 
     /**

@@ -36,7 +36,8 @@ public class PermitUrl {
             "/upload/images/**",
             "/socket/**",
             "/test/**",
-            "/camera/token/validate"
+            "/camera/token/validate",
+            "/client/**"
     };
 
     private static final String[] contentPermitUrl = {

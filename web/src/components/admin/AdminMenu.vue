@@ -269,6 +269,7 @@ async function saveProfile() {
 
   try {
     const res: any = await updateUserApi({
+      id: store.userSession.user_id,
       nickname: profile.nickname.trim(),
       headImg: profile.headImg,
       email: profile.email.trim(),

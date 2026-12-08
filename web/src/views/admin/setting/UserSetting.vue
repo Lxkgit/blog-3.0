@@ -6,10 +6,10 @@
     <el-card style="margin: 18px 2%;">
       <el-tabs v-model="activeName" @tab-click="change">
         <el-tab-pane label="站点设置" name="1">
-          <WebSetting />
+          <!-- <WebSetting /> -->
         </el-tab-pane>
         <el-tab-pane label="壁纸设置" name="2">
-          <WallpaperSetting />
+          <!-- <WallpaperSetting /> -->
         </el-tab-pane>
       </el-tabs>
     </el-card>

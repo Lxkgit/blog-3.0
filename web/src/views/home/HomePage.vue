@@ -62,20 +62,30 @@ import Aside from '@/components/home/Aside.vue'
 import { computed, onActivated, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { getArticleListApi } from '@/api/content'
 import { systemStore } from '@/store/system'
+import { selectBlogDataApi, selectBlogSettingByIdApi } from "@/api/file"
 
 const store = systemStore()
 
 //轮播图
 const carouselList: any = ref([])
 
-async function CarouselData() {
-  carouselList.value = [
-    {
-      id: '1',
-      url: 'https://www.baidu.com',
-      img: 'https://img2.baidu.com/it/u=2241198009,1203637343&fm=253&fmt=auto',
-    },
-  ]
+// async function CarouselData() {
+//   carouselList.value = [
+//     {
+//       id: '1',
+//       // url: 'https://www.baidu.com',
+//       img: 'https://img2.baidu.com/it/u=2241198009,1203637343&fm=253&fmt=auto',
+//     },
+//   ]
+// }
+
+const selectBlogSettingByIdFun = () => {
+  selectBlogSettingByIdApi(3).then((res: any) => {
+    carouselList.value = res.result.valueList.map((url: string, index: number) => ({
+      id: String(index + 1),
+      img: url,
+    }))
+  })
 }
 
 // 点击轮播图跳转
@@ -133,7 +143,8 @@ const scrollHandle = () => {
 }
 onMounted(() => {
   store.menuIndex = '1'
-  CarouselData()
+  // CarouselData()
+  selectBlogSettingByIdFun()
   load()
   // 监听滚动事件
   window.addEventListener('scroll', scrollHandle, false)

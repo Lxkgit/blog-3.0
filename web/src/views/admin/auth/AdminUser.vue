@@ -1,3 +1,4 @@
+
 <template>
   <div class="user-page">
     <div class="title_style">
@@ -258,8 +259,19 @@ function userFn(): any {
     })
   }
 
+  // 加载用户信息
   const loadUserData = (data: any) => {
     userDate.data = JSON.parse(JSON.stringify(data))
+
+    // 从角色列表中提取角色 ID，解决多选框不回显的问题
+    userDate.data.roleIds = (data.roleList || []).map((role: any) => role.id)
+
+    // 将接口返回的字符串状态转换为数字，匹配下拉框选项
+    userDate.data.status =
+      data.status === null || data.status === undefined
+        ? null
+        : Number(data.status)
+
     updateUserDialog.value = true
     getRoleList()
   }

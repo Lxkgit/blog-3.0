@@ -35,6 +35,12 @@ export const updateRolePerApi = (rolePer: any) => {
 
 // --------------用户-------------
 
+// 获取当前用户个人资料
+export const getUserProfileApi = () => {
+  const uri = "/auth/user/info"
+  return api.get(uri)
+}
+
 // 用户列表接口
 export const userListApi = (page: any, size: any) => {
   const uri = "/auth/user/list?pageNum=" + page + "&pageSize=" + size
@@ -49,7 +55,8 @@ export const updateUserPerApi = (userDate: any) => {
 
 // 用户修改个人信息
 export const updateUserApi = (userDate: any) => {
-
+  const uri = "/auth/user/update"
+  return api.post(uri, userDate)
 }
 
 // 用户注册

@@ -45,17 +45,6 @@ public class LoginController {
     private String serviceIp;
 
     /**
-     * 登录
-     *
-     * @param loginVo
-     * @return
-     */
-    @PostMapping("/doLogin")
-    public Result doLogin(@RequestBody LoginVo loginVo) throws ServiceException {
-        return ResultFactory.buildSuccessResult();
-    }
-
-    /**
      * 拿着授权码,手动获取token
      *
      * @param vo
@@ -103,6 +92,8 @@ public class LoginController {
 
         return ResultFactory.buildSuccessResult(authentication);
     }
+
+
 
     /**
      * 获取用户权限

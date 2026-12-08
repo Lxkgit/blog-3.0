@@ -1,3 +1,4 @@
+
 <template>
   <transition
     enter-active-class="animate__animated animate__fadeInDown"
@@ -28,10 +29,10 @@
         <div v-if="isLogin" class="user-wrapper">
           <el-dropdown trigger="click" @visible-change="dropdownChange">
             <div class="user-info">
-              <el-avatar class="user-avatar" :src="photo" />
+              <el-avatar class="user-avatar" :src="profile.headImg" />
 
               <span class="user-name">
-                {{ userName }}
+                {{ profile.nickname || userName || store.userLocal.username }}
               </span>
 
               <el-icon class="dropdown-icon">
@@ -42,7 +43,12 @@
 
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item @click="userLogoutFun"> 退出登录 </el-dropdown-item>
+                <el-dropdown-item @click="openProfileDialog">
+                  个人资料
+                </el-dropdown-item>
+                <el-dropdown-item @click="userLogoutFun">
+                  退出登录
+                </el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -51,13 +57,80 @@
     </header>
   </transition>
 
+  <!-- 个人资料 -->
+  <el-dialog
+    v-model="profileDialog"
+    title="个人资料"
+    width="460px"
+    destroy-on-close
+  >
+    <el-form
+      ref="profileFormRef"
+      :model="profile"
+      :rules="profileRules"
+      label-width="72px"
+    >
+      <el-form-item label="头像">
+        <ImgUpload
+          :key="uploadKey"
+          :img-list="profile.headImg ? [profile.headImg] : ['']"
+          :num="1"
+          file-type-code="1"
+          file-path-code="3"
+          :cropper="1"
+          :auto-crop-width="100"
+          :auto-crop-height="100"
+          @upload="profileHeadUpload"
+        />
+      </el-form-item>
+
+      <el-form-item label="昵称" prop="nickname">
+        <el-input
+          v-model="profile.nickname"
+          maxlength="30"
+          show-word-limit
+          placeholder="请输入昵称"
+          clearable
+        />
+      </el-form-item>
+
+      <el-form-item label="邮箱" prop="email">
+        <el-input
+          v-model="profile.email"
+          maxlength="100"
+          placeholder="请输入邮箱"
+          clearable
+        />
+      </el-form-item>
+    </el-form>
+
+    <template #footer>
+      <el-button @click="profileDialog = false">
+        取消
+      </el-button>
+
+      <el-button
+        type="primary"
+        :loading="profileSaving"
+        @click="saveProfile"
+      >
+        保存
+      </el-button>
+    </template>
+  </el-dialog>
+
   <!-- 占位，防止 fixed header 遮挡页面 -->
   <div class="placeholder"></div>
 </template>
 
 <script setup lang="ts">
 import MenuSideBar from '@/components/common/MenuSideBar.vue'
-import { onMounted, ref } from 'vue'
+import ImgUpload from '@/components/common/ImgUpload.vue'
+
+import { onMounted, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
+
 import { ArrowDown, ArrowUp } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 
@@ -66,13 +139,15 @@ import { systemStore } from '@/store/system'
 import user from '@/utils/user'
 import navigation from '@/utils/navigation'
 
+import { getUserProfileApi, updateUserApi } from '@/api/user'
+
+// ==================== 初始化 ====================
+
 const router = useRouter()
 const store = systemStore()
 
 const { MyIcon } = icon()
-
 const { navigationType } = navigation()
-
 const { isLogin, userName, userLogoutFun } = user()
 
 const props = defineProps({
@@ -84,7 +159,7 @@ const props = defineProps({
   },
 })
 
-// ==================== 用户 ====================
+// ==================== 用户下拉菜单 ====================
 
 const isDropdown = ref(false)
 
@@ -92,10 +167,135 @@ const dropdownChange = (value: boolean) => {
   isDropdown.value = value
 }
 
-const photo = ref<string>('')
+// ==================== 个人资料 ====================
 
-async function getPhotoData() {
-  photo.value = 'https://img2.baidu.com/it/u=2241198009,1203637343&fm=253&fmt=auto'
+const profileDialog = ref(false)
+const profileSaving = ref(false)
+const uploadKey = ref(0)
+
+const profileFormRef = ref<FormInstance>()
+
+const profile = reactive({
+  nickname: '',
+  headImg: '',
+  email: '',
+})
+
+// 表单校验
+const profileRules: FormRules = {
+  nickname: [
+    {
+      required: true,
+      message: '请输入昵称',
+      trigger: 'blur',
+    },
+    {
+      max: 30,
+      message: '昵称不能超过30个字符',
+      trigger: 'blur',
+    },
+  ],
+  email: [
+    {
+      type: 'email',
+      message: '请输入正确的邮箱地址',
+      trigger: 'blur',
+    },
+  ],
+}
+
+// 获取个人资料
+async function getProfileData() {
+  const userId = store.userSession.user_id
+
+  if (!userId) {
+    return
+  }
+
+  try {
+    const res: any = await getUserProfileApi()
+
+    if (res.code === 200 && res.result) {
+      profile.nickname = res.result.nickname || ''
+      profile.headImg = res.result.headImg || ''
+      profile.email = res.result.email || ''
+
+      // 同步全局用户信息
+      Object.assign(store.userInfo, {
+        nickname: profile.nickname,
+        headImg: profile.headImg,
+        email: profile.email,
+      })
+    } else {
+      ElMessage.error(res.message || '获取个人资料失败')
+    }
+  } catch (error) {
+    ElMessage.error('获取个人资料失败')
+  }
+}
+
+// 打开个人资料弹窗
+async function openProfileDialog() {
+  await getProfileData()
+
+  uploadKey.value++
+  profileDialog.value = true
+}
+
+// 头像上传回调
+function profileHeadUpload(upload: any) {
+  if (upload) {
+    profile.headImg =
+      upload.fileUrl ||
+      upload[0]?.fileUrl ||
+      upload[0] ||
+      ''
+  }
+}
+
+// 保存个人资料
+async function saveProfile() {
+  if (!profileFormRef.value) {
+    return
+  }
+
+  try {
+    await profileFormRef.value.validate()
+  } catch {
+    return
+  }
+
+  profileSaving.value = true
+
+  try {
+    const res: any = await updateUserApi({
+      nickname: profile.nickname.trim(),
+      headImg: profile.headImg,
+      email: profile.email.trim(),
+    })
+
+    if (res.code === 200) {
+      // 更新顶部显示
+      profile.nickname = profile.nickname.trim()
+      profile.email = profile.email.trim()
+
+      // 同步全局用户信息
+      Object.assign(store.userInfo, {
+        nickname: profile.nickname,
+        headImg: profile.headImg,
+        email: profile.email,
+      })
+
+      ElMessage.success('个人资料保存成功')
+      profileDialog.value = false
+    } else {
+      ElMessage.error(res.message || '个人资料保存失败')
+    }
+  } catch (error) {
+    ElMessage.error('个人资料保存失败')
+  } finally {
+    profileSaving.value = false
+  }
 }
 
 // ==================== 设置 ====================
@@ -108,7 +308,7 @@ onMounted(() => {
   isLogin.value = store.isLogin
 
   if (isLogin.value) {
-    getPhotoData()
+    getProfileData()
   }
 })
 </script>

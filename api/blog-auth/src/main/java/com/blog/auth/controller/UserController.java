@@ -4,6 +4,7 @@ import com.blog.auth.service.UserService;
 import com.blog.core.domain.auth.vo.UserVo;
 import com.blog.core.result.Result;
 import com.blog.core.result.ResultFactory;
+import com.blog.core.utils.SecurityUtil;
 import com.blog.core.valication.group.SelectListGroup;
 import jakarta.annotation.Resource;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,6 +23,15 @@ public class UserController {
 
     @Resource
     private UserService userService;
+
+    /**
+     * 获取当前登录用户信息
+     * @return
+     */
+    @GetMapping(value = "/info")
+    public Result selectUserById(){
+        return ResultFactory.buildSuccessResult(userService.selectUserById(SecurityUtil.getLoginUser().getId()));
+    }
 
     @GetMapping(value = "/select/id")
     public UserVo selectUserById(@RequestParam(value = "userId") Integer userId){
@@ -51,6 +61,15 @@ public class UserController {
     @PostMapping("/update")
     public Result updateUserMsg(@RequestBody UserVo userVo) {
         userService.updateUser(userVo, 0);
+        return ResultFactory.buildSuccessResult();
+    }
+
+    /**
+     * 修改当前用户密码
+     */
+    @PostMapping("/password/update")
+    public Result updatePassword(@RequestBody UserVo vo) {
+        userService.updatePassword(vo);
         return ResultFactory.buildSuccessResult();
     }
 

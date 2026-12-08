@@ -38,4 +38,14 @@ public class UserVo extends User {
     @NotNull(message = "分页查询页数不能为空", groups = {SelectListGroup.class})
     @Min(value = 1, message = "分页查询页数最小1", groups = {SelectListGroup.class})
     private Integer pageNum;
+
+    /**
+     * 原密码
+     */
+    private String oldPassword;
+
+    /**
+     * 新密码
+     */
+    private String newPassword;
 }

@@ -38,6 +38,9 @@ export const systemStore = defineStore(
 
     let userInfo = ref({
       name: '',
+      nickname: '',
+      headImg: '',
+      email: '',
     })
 
     let callback = ref({

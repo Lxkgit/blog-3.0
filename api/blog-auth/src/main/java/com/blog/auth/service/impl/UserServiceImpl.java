@@ -1,20 +1,26 @@
 package com.blog.auth.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.blog.auth.mapper.RoleMapper;
 import com.blog.auth.mapper.UserMapper;
 import com.blog.auth.service.UserService;
 import com.blog.core.domain.auth.entity.User;
 import com.blog.core.domain.auth.vo.UserVo;
+import com.blog.core.exception.ServiceException;
 import com.blog.core.result.ResultPage;
 import com.blog.core.result.ResultPageUtils;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import jakarta.annotation.Resource;
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -35,6 +41,9 @@ public class UserServiceImpl implements UserService {
 
     @Resource
     private RoleMapper roleMapper;
+
+    @Resource
+    private PasswordEncoder passwordEncoder;
 
     @Override
     public UserVo selectUserById(Integer userId) {
@@ -88,4 +97,47 @@ public class UserServiceImpl implements UserService {
             userMapper.insertUserRoles(userVo.getId(), userVo.getRoleIds());
         }
     }
+
+
+    @Override
+    public void updatePassword(UserVo vo) {
+
+        if (StringUtils.isBlank(vo.getOldPassword())) {
+            throw new ServiceException("旧密码不能为空");
+        }
+        if (StringUtils.isBlank(vo.getNewPassword())) {
+            throw new ServiceException("新密码不能为空");
+        }
+
+        // 获取当前登录用户
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ServiceException("用户未登录");
+        }
+
+        String username = authentication.getName();
+
+        // 查询用户
+        LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(User::getUsername, username);
+        User user = userMapper.selectOne(wrapper);
+        if (user == null) {
+            throw new ServiceException("用户不存在");
+        }
+
+        // 校验旧密码
+        if (!passwordEncoder.matches(vo.getOldPassword(), user.getPassword())) {
+            throw new ServiceException("旧密码错误");
+        }
+        // 新旧密码不能相同
+        if (passwordEncoder.matches(vo.getNewPassword(), user.getPassword())) {
+            throw new ServiceException("新密码不能与旧密码相同");
+        }
+
+        // 加密新密码并更新
+        user.setPassword(passwordEncoder.encode(vo.getNewPassword()));
+        userMapper.updateById(user);
+    }
+
 }

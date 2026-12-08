@@ -20,4 +20,6 @@ public interface UserService {
     ResultPage<UserVo> selectUserByPage(UserVo userVo);
 
     void updateUserPermission(UserVo userVo);
+
+    void updatePassword(UserVo vo);
 }

@@ -76,10 +76,10 @@
         <div class="user-wrapper">
           <el-dropdown v-if="isLogin" trigger="click" @visible-change="dropdownChange">
             <div class="user-info">
-              <el-avatar class="user-avatar" :src="photo" />
+              <el-avatar class="user-avatar" :src="store.userInfo.headImg" />
 
               <span class="user-name">
-                {{ userName }}
+                {{ store.userInfo.nickname }}
               </span>
 
               <el-icon class="dropdown-icon">

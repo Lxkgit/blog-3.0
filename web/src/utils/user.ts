@@ -3,6 +3,7 @@ import { systemStore } from '@/store/system'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { userLoginApi, userTokenApi, userInfoApi, userLogoutApi, userMenuApi } from '@/api/auth'
+import { getUserProfileApi } from '@/api/user'
 
 function user() {
   // let { openSocketUser, closeWebSocketUser } = socketUser()
@@ -103,7 +104,7 @@ function user() {
   }
 
   const userInfoFun = () => {
-    userInfoApi().then((res: any) => {
+    getUserProfileApi().then((res: any) => {
       store.userInfo = res.result
     })
   }

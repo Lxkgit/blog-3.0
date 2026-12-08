@@ -89,6 +89,7 @@ public class LoginServiceImpl implements LoginService {
         user.setUsername(vo.getUsername());
         user.setPassword(passwordEncoder.encode(vo.getPassword()));
         user.setStatus("1");
+        user.setCreateTime(new Date());
 
         userMapper.insert(user);
         userMapper.insertUserRoles(user.getId(), List.of(2));
